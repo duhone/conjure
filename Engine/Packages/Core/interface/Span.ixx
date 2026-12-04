@@ -11,7 +11,8 @@ export namespace CR::Engine::Core {
 	// anything wanting a std::span<T> / std::span<const T> without casting.
 	//
 	// Only use as a parameter, never store it, the single element constructor refers to the caller's
-	// object. A braced list can't be used for a single element, name the type: SetPositions(s, glm::vec2{1, 2})
+	// object. A braced list can't be used for a single element, name the type: SetPositions(s, glm::vec2{1,
+	// 2})
 	template<typename T>
 	class SpanArg : public std::span<T> {
 	  public:
@@ -22,5 +23,7 @@ export namespace CR::Engine::Core {
 		constexpr SpanArg(std::span<T> a_span) noexcept : std::span<T>(a_span) {}
 
 		constexpr SpanArg(T& a_element) noexcept : std::span<T>(std::addressof(a_element), 1) {}
+		constexpr SpanArg(std::initializer_list<T> a_list) noexcept :
+		    std::span<T>(a_list.begin(), a_list.size()) {}
 	};
 }    // namespace CR::Engine::Core
