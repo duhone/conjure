@@ -251,6 +251,7 @@ extern "C++" void cea::Music::Play(Handles::Music a_handle) {
 			m_state     = State::PlayNext;
 			break;
 		case State::Playing:
+			if(m_current == a_handle) { return; }
 			ma_sound_stop_with_fade_in_milliseconds(&m_currentSound, Constants::c_musicFadeOutTime);
 			m_requested = a_handle;
 			m_state     = State::PlayNext;
