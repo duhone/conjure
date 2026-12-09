@@ -31,6 +31,14 @@ export namespace CR::Engine::Graphics {
 		extern "C++" void ReleaseTextureSet(Handles::TextureSet set);
 	}    // namespace Textures
 
+	namespace Scissors {
+		// left, top, width, height
+		extern "C++" void Create(Core::SpanArg<const glm::ivec4> a_rects,
+		                         Core::SpanArg<Handles::Scissor> a_scissors);
+		extern "C++" void Delete(Core::SpanArg<const Handles::Scissor> a_scissors);
+
+	}    // namespace Scissors
+
 	namespace Sprites {
 		extern "C++" void Create(Core::SpanArg<const uint64_t> a_hashes,
 		                         Core::SpanArg<Handles::Sprite> a_handles);
@@ -78,5 +86,10 @@ export namespace CR::Engine::Graphics {
 
 		// only has meaning for non looping animations. will set frame back to 0, and start animating.
 		extern "C++" void StartAnimations(Core::SpanArg<const Handles::Sprite> a_sprites);
+
+		// Its legal to set to an invalid scissor handle, in that case your clearing it to default(whole
+		// screen).
+		extern "C++" void SetScissors(Core::SpanArg<const Handles::Sprite> a_sprites,
+		                              Core::SpanArg<const Handles::Scissor> a_scissors);
 	}    // namespace Sprites
 }    // namespace CR::Engine::Graphics

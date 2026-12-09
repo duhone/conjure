@@ -9,8 +9,9 @@ export namespace CR::Engine::Graphics::Constants {
 	inline constexpr uint32_t c_maxTexturesInASet = 256;
 	inline constexpr int32_t c_maxTextures        = c_maxTexturesInASet * c_maxTextureSets;
 	// can handle up to 64K if needed, some things(bitset, ect) probably need some work though. This is total
-	// number created in "world", not number rendered, or the number of "templates" in sprites.json.
+	// number created in "world", not number rendered, nor the number of "templates" in sprites.json.
 	inline constexpr int32_t c_maxSprites = 4096;
 	// most common monitor refresh rates are evenly divisable by this.
 	inline constexpr uint32_t c_designRefreshRate = 720;
+	inline constexpr uint32_t c_maxScissors       = 256;
 }    // namespace CR::Engine::Graphics::Constants

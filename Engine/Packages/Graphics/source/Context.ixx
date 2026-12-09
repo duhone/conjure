@@ -6,6 +6,8 @@ module;
 
 export module CR.Engine.Graphics.Context;
 
+import CR.Engine.Graphics.Handles;
+
 export namespace CR::Engine::Graphics {
 	struct Context {
 		VkPhysicalDevice PhysicalDevice;
@@ -17,6 +19,8 @@ export namespace CR::Engine::Graphics {
 		int32_t TransferQueueIndex{-1};
 		// If monitor refresh rate was half of c_designRefreshRate, then this would be 2.
 		uint32_t DisplayTicksPerFrame{1};
+		Handles::Scissor DefaultScissor;
+		glm::uvec2 DesignSize{};
 	};
 
 	const Context& GetContext();

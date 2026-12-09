@@ -23,6 +23,7 @@ set(CR_IMPLEMENTATION
     ${root}/source/InternalHandles.ixx
     ${root}/source/Materials.ixx
     ${root}/source/MultiDrawBuffer.ixx
+    ${root}/source/Scissors.ixx
     ${root}/source/Shaders.ixx
     ${root}/source/Sprites.ixx
     ${root}/source/Textures.ixx

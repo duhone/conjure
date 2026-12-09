@@ -18,6 +18,7 @@ import CR.Engine.Graphics.Context;
 import CR.Engine.Graphics.Handles;
 import CR.Engine.Graphics.Materials;
 import CR.Engine.Graphics.MultiDrawBuffer;
+import CR.Engine.Graphics.Scissors;
 import CR.Engine.Graphics.Textures;
 import CR.Engine.Graphics.VertexLayout;
 import CR.Engine.Graphics.InternalHandles;
@@ -58,6 +59,8 @@ export namespace CR::Engine::Graphics::Sprites {
 	extern "C++" void SyncAnimations(Handles::Sprite a_sourceSprite,
 	                                 Core::SpanArg<const Handles::Sprite> a_destSprites);
 	extern "C++" void StartAnimations(Core::SpanArg<const Handles::Sprite> a_sprites);
+	extern "C++" void SetScissors(Core::SpanArg<const Handles::Sprite> a_sprites,
+	                              Core::SpanArg<const Handles::Scissor> a_scissors);
 
 	void Initialize();
 	void Shutdown();
@@ -98,6 +101,7 @@ namespace {
 	std::array<glm::u8vec4, cegraph::Constants::c_maxSprites> m_colors;
 	cecore::BitSet<cegraph::Constants::c_maxSprites> m_visibilities;
 	cecore::BitSet<cegraph::Constants::c_maxSprites> m_animationPauses;
+	std::array<cegraph::Handles::Scissor, cegraph::Constants::c_maxSprites> m_scissors;
 
 	// for handling sorting. simple for now. 0 is back. will need something more complex once we need to sort
 	// with other systems together. perf probably so-so this way, but we don't have a ton of spritesfor now.
@@ -152,6 +156,7 @@ void cegraph::Sprites::Create(cecore::SpanArg<const uint64_t> a_hashes,
 		m_colors[handles[i]]        = glm::u8vec4{255, 255, 255, 255};
 		m_zOrder[handles[i]]        = 0;
 		m_visibilities.insert(handles[i]);
+		m_scissors[handles[i]] = cegraph::GetContext().DefaultScissor;
 	}
 }
 
@@ -304,16 +309,34 @@ void cegraph::Sprites::Update() {
 	Vertex* spriteProps = (Vertex*)mapping.Data;
 
 	// figure out our zorder. maybe switch to pdqsort in future. or don't sort maybe, do something else.
-	for(uint16_t sprite : m_handlePool) { m_zOrderIndices[sprite] = sprite; }
-	m_zOrderCount = m_handlePool.used();
+	m_zOrderCount = 0;
+	for(uint16_t sprite : m_handlePool) { m_zOrderIndices[m_zOrderCount++] = sprite; }
 	std::sort(m_zOrderIndices.begin(), m_zOrderIndices.begin() + m_zOrderCount,
 	          [](uint16_t a, uint16_t b) { return m_zOrder[a] < m_zOrder[b]; });
+
+	// Must match the transform in sprite.vert, rotation is applied around the center in unit space, before
+	// scaling by frame size.
+	auto clipped = [](uint16_t a_sprite, const glm::mat2& a_rot) {
+		constexpr std::array<glm::vec2, 4> corners{
+		    glm::vec2{0.0f, 0.0f}, glm::vec2{1.0f, 0.0f}, glm::vec2{0.0f, 1.0f}, glm::vec2{1.0f, 1.0f}};
+
+		glm::vec2 size = glm::vec2(m_dimensions[a_sprite]);
+		glm::vec2 min{std::numeric_limits<float>::max()};
+		glm::vec2 max{std::numeric_limits<float>::lowest()};
+		for(const auto& corner : corners) {
+			glm::vec2 pos = (a_rot * (corner - 0.5f) + 0.5f) * size + m_positions[a_sprite];
+			min           = glm::min(min, pos);
+			max           = glm::max(max, pos);
+		}
+
+		glm::vec4 rect = glm::vec4(Scissors::GetScissor(m_scissors[a_sprite]));
+		return max.x <= rect.x || min.x >= rect.x + rect.z || max.y <= rect.y || min.y >= rect.y + rect.w;
+	};
 
 	m_renderedSpriteCount = 0;
 	for(uint16_t i = 0; i < m_zOrderCount; ++i) {
 		uint16_t sprite = m_zOrderIndices[i];
 		if(!m_visibilities.contains(sprite)) { continue; }
-		++m_renderedSpriteCount;
 		if(m_templateFrameRates[m_templateIndices[sprite]] != 0) {
 			if(!m_animationPauses.contains(sprite)) {
 				m_currentFrames[sprite] += cegraph::GetContext().DisplayTicksPerFrame;
@@ -336,6 +359,9 @@ void cegraph::Sprites::Update() {
 		float cosAngle = cos(m_rotations[sprite]);
 
 		glm::mat2 rot = glm::mat2{cosAngle, -sinAngle, sinAngle, cosAngle};
+
+		if(clipped(sprite, rot)) { continue; }
+		++m_renderedSpriteCount;
 
 		spriteProps->Offset       = m_positions[sprite];
 		spriteProps->TextureFrame = {m_textureHandles[sprite], m_displayFrames[sprite]};
@@ -431,6 +457,19 @@ void cegraph::Sprites::AreAnimationsDone(Core::SpanArg<const Handles::Sprite> a_
 			a_done[i] = false;
 		} else {
 			a_done[i] = m_currentFrames[a_sprites[i]] >= (m_numFrames[a_sprites[i]] - 1);
+		}
+	}
+}
+
+void cegraph::Sprites::SetScissors(Core::SpanArg<const Handles::Sprite> a_sprites,
+                                   Core::SpanArg<const Handles::Scissor> a_scissors) {
+	CR_ASSERT(a_sprites.size() == a_scissors.size(), "Sprites SetScissors bad arguments");
+	for(uint32_t i = 0; i < a_sprites.size(); ++i) {
+		CR_ASSERT(m_handlePool.isValid(a_sprites[i]), "Sprite doesn't exist");
+		if(a_scissors[i].isValid()) {
+			m_scissors[a_sprites[i]] = a_scissors[i];
+		} else {
+			m_scissors[a_sprites[i]] = cegraph::GetContext().DefaultScissor;
 		}
 	}
 }

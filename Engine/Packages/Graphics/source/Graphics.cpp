@@ -19,6 +19,7 @@ import CR.Engine.Graphics.Context;
 import CR.Engine.Graphics.GraphicsThread;
 import CR.Engine.Graphics.Materials;
 import CR.Engine.Graphics.MultiDrawBuffer;
+import CR.Engine.Graphics.Scissors;
 import CR.Engine.Graphics.Shaders;
 import CR.Engine.Graphics.Sprites;
 import CR.Engine.Graphics.Textures;
@@ -44,7 +45,6 @@ namespace {
 
 	GLFWwindow* m_window;
 	glm::ivec2 m_windowSize{0, 0};
-	glm::ivec2 m_designSize{0, 0};
 	VkInstance m_instance{};
 	VkSurfaceKHR m_primarySurface{};
 	VkSwapchainKHR m_primarySwapChain{};
@@ -602,9 +602,9 @@ namespace {
 void cegraph::Initialize(GLFWwindow* a_window, glm::uvec2 a_designSize) {
 	m_window      = a_window;
 	m_refreshRate = GetWindowRefreshRate(a_window);
-	m_designSize  = a_designSize;
 
 	cegraph::Context context;
+	context.DesignSize = a_designSize;
 
 	[[maybe_unused]] auto result = volkInitialize();
 	CR_ASSERT(result == VK_SUCCESS, "Failed to initialize Volk");
@@ -715,6 +715,9 @@ void cegraph::Initialize(GLFWwindow* a_window, glm::uvec2 a_designSize) {
 	result = vkAllocateDescriptorSets(context.Device, &info, &context.GlobalDescriptorSet);
 	CR_ASSERT(result == VK_SUCCESS, "Failed to create descriptor set");
 
+	cegraph::Scissors::Create(glm::ivec4{0, 0, (int)context.DesignSize.x, (int)context.DesignSize.y},
+	                          context.DefaultScissor);
+
 	SetContext(context);
 
 	m_commandPool = cegraph::CommandPools::Create(context.GraphicsQueueIndex);
@@ -748,6 +751,7 @@ void cegraph::Shutdown() {
 	vkDestroyDescriptorSetLayout(context.Device, context.GlobalDescriptorSetLayout, nullptr);
 
 	Sprites::Shutdown();
+	Scissors::Delete(context.DefaultScissor);
 	VertexBuffers::Shutdown();
 	MultiDrawBuffer::Shutdown();
 	UniformBuffer::Shutdown();
@@ -798,8 +802,8 @@ bool cegraph::Render() {
 
 	auto uboMap              = UniformBuffer::Map(sizeof(GlobalUniformBuffer));
 	GlobalUniformBuffer* ubo = (GlobalUniformBuffer*)uboMap.Data;
-	ubo->InvScreenSize.x     = 1.0f / m_designSize.x;
-	ubo->InvScreenSize.y     = 1.0f / m_designSize.y;
+	ubo->InvScreenSize.x     = 1.0f / context.DesignSize.x;
+	ubo->InvScreenSize.y     = 1.0f / context.DesignSize.y;
 
 	VkDescriptorBufferInfo bufferInfo;
 	ClearStruct(bufferInfo);
