@@ -118,7 +118,9 @@ namespace {
 void ceassets::Initialize(const std::filesystem::path& a_gameAssetsFolder) {
 	m_gameAssetsFolder = a_gameAssetsFolder;
 
-	AddAssets(GetEngineRootPath());
+	// In a deployed build the engine and game assets are merged into one folder, so only add it once.
+	std::error_code ec;
+	if(!fs::equivalent(GetEngineRootPath(), GetGameRootPath(), ec)) { AddAssets(GetEngineRootPath()); }
 	AddAssets(GetGameRootPath());
 
 	std::vector<std::pair<size_t, size_t>> spanOffsets;
@@ -216,7 +218,12 @@ void ceassets::Close(Handles::Asset a_handle) {
 }
 
 const std::filesystem::path& ceassets::GetEngineRootPath() {
-	static std::filesystem::path engineRootPath = ASSETS_FOLDER;
+	static std::filesystem::path engineRootPath = [] {
+		// Deployed builds have a merged Assets folder next to the exe.
+		auto deployedPath = ceplat::GetCurrentProcessPath() / "Assets";
+		return fs::is_directory(deployedPath) ? fs::canonical(deployedPath)
+											  : fs::path(ASSETS_FOLDER);
+	}();
 	return engineRootPath;
 }
 
