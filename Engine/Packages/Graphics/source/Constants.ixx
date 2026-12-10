@@ -13,5 +13,6 @@ export namespace CR::Engine::Graphics::Constants {
 	inline constexpr int32_t c_maxSprites = 4096;
 	// most common monitor refresh rates are evenly divisable by this.
 	inline constexpr uint32_t c_designRefreshRate = 720;
-	inline constexpr uint32_t c_maxScissors       = 256;
+	// if need many more than this, do an optimization pass. right now we copy all to gpu every frame.
+	inline constexpr uint32_t c_maxScissors = 16;
 }    // namespace CR::Engine::Graphics::Constants

@@ -84,8 +84,15 @@ namespace {
 		glm::u8vec4 Color;
 		glm::u16vec2 FrameSize;
 		glm::mat2x2 Rotation;
+		// x = scissor index
+		glm::u8vec4 MaterialIndices;
 	};
 #pragma pack(pop)
+	// Must match the sprite stride and attribute offsets in materials.json.
+	static_assert(sizeof(Vertex) == 40);
+	static_assert(offsetof(Vertex, MaterialIndices) == 36);
+	// Scissor index is passed as a u8.
+	static_assert(cegraph::Constants::c_maxScissors <= 256);
 
 	cecore::HandlePool<cegraph::Handles::Sprite, cegraph::Constants::c_maxSprites> m_handlePool;
 	std::array<cegraph::Handles::Texture, cegraph::Constants::c_maxSprites> m_textureHandles;
@@ -220,6 +227,7 @@ void cegraph::Sprites::Initialize() {
 	vertLayout.AddVariable(dummy.Color);
 	vertLayout.AddVariable(dummy.FrameSize);
 	vertLayout.AddVariable(dummy.Rotation);
+	vertLayout.AddVariable(dummy.MaterialIndices);
 	m_vertBuffer = VertexBuffers::Create(vertLayout, Constants::c_maxSprites);
 }
 
@@ -317,8 +325,8 @@ void cegraph::Sprites::Update() {
 	// Must match the transform in sprite.vert, rotation is applied around the center in unit space, before
 	// scaling by frame size.
 	auto clipped = [](uint16_t a_sprite, const glm::mat2& a_rot) {
-		constexpr std::array<glm::vec2, 4> corners{
-		    glm::vec2{0.0f, 0.0f}, glm::vec2{1.0f, 0.0f}, glm::vec2{0.0f, 1.0f}, glm::vec2{1.0f, 1.0f}};
+		constexpr std::array<glm::vec2, 4> corners{glm::vec2{0.0f, 0.0f}, glm::vec2{1.0f, 0.0f},
+		                                           glm::vec2{0.0f, 1.0f}, glm::vec2{1.0f, 1.0f}};
 
 		glm::vec2 size = glm::vec2(m_dimensions[a_sprite]);
 		glm::vec2 min{std::numeric_limits<float>::max()};
@@ -363,11 +371,12 @@ void cegraph::Sprites::Update() {
 		if(clipped(sprite, rot)) { continue; }
 		++m_renderedSpriteCount;
 
-		spriteProps->Offset       = m_positions[sprite];
-		spriteProps->TextureFrame = {m_textureHandles[sprite], m_displayFrames[sprite]};
-		spriteProps->Color        = m_colors[sprite];
-		spriteProps->FrameSize    = m_dimensions[sprite];
-		spriteProps->Rotation     = rot;
+		spriteProps->Offset          = m_positions[sprite];
+		spriteProps->TextureFrame    = {m_textureHandles[sprite], m_displayFrames[sprite]};
+		spriteProps->Color           = m_colors[sprite];
+		spriteProps->FrameSize       = m_dimensions[sprite];
+		spriteProps->Rotation        = rot;
+		spriteProps->MaterialIndices = glm::u8vec4{(uint8_t)m_scissors[sprite], 0, 0, 0};
 
 		++spriteProps;
 	}

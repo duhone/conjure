@@ -40,8 +40,13 @@ namespace {
 #pragma pack(1)
 	struct GlobalUniformBuffer {
 		glm::vec2 InvScreenSize;
+		glm::vec2 Padding;
+		glm::ivec4 Scissors[cegraph::Constants::c_maxScissors];
 	};
 #pragma pack(pop)
+	// Must match GlobalUniformBuffer in the shaders(std140), including the Scissors array size.
+	static_assert(offsetof(GlobalUniformBuffer, Scissors) == 16);
+	static_assert(sizeof(GlobalUniformBuffer) == 16 + 16 * cegraph::Constants::c_maxScissors);
 
 	GLFWwindow* m_window;
 	glm::ivec2 m_windowSize{0, 0};
@@ -232,6 +237,7 @@ namespace {
 		CR_ASSERT(features.features.textureCompressionBC, "Require support for BC texture compression");
 		CR_ASSERT(features.features.multiDrawIndirect, "Require support for multi draw indirect");
 		CR_ASSERT(features.features.drawIndirectFirstInstance, "Require support for multi draw indirect");
+		CR_ASSERT(features.features.shaderClipDistance, "Require support for clip distances");
 		CR_ASSERT(features11.uniformAndStorageBuffer16BitAccess,
 		          "Require support for 16 bit types in buffers");
 		CR_ASSERT(features12.drawIndirectCount, "Require support for multi draw indirect");
@@ -306,6 +312,7 @@ namespace {
 		requiredFeatures.features.shaderSampledImageArrayDynamicIndexing = true;
 		requiredFeatures.features.multiDrawIndirect                      = true;
 		requiredFeatures.features.drawIndirectFirstInstance              = true;
+		requiredFeatures.features.shaderClipDistance                     = true;
 
 		VkPhysicalDeviceVulkan11Features requiredFeatures11;
 		cegraph::ClearStruct(requiredFeatures11);
@@ -804,6 +811,7 @@ bool cegraph::Render() {
 	GlobalUniformBuffer* ubo = (GlobalUniformBuffer*)uboMap.Data;
 	ubo->InvScreenSize.x     = 1.0f / context.DesignSize.x;
 	ubo->InvScreenSize.y     = 1.0f / context.DesignSize.y;
+	Scissors::WriteScissors(ubo->Scissors);
 
 	VkDescriptorBufferInfo bufferInfo;
 	ClearStruct(bufferInfo);

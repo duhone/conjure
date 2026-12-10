@@ -21,6 +21,7 @@ export namespace CR::Engine::Graphics::Scissors {
 
 	// temporary
 	glm::ivec4 GetScissor(Handles::Scissor a_scissor);
+	void WriteScissors(std::span<glm::ivec4> a_outRects);
 }    // namespace CR::Engine::Graphics::Scissors
 
 module :private;
@@ -50,4 +51,9 @@ void cegraph::Scissors::Delete(cecore::SpanArg<const Handles::Scissor> a_scissor
 glm::ivec4 cegraph::Scissors::GetScissor(Handles::Scissor a_scissor) {
 	CR_ASSERT(m_handlePool.isValid(a_scissor), "Scissor doesn't exist");
 	return m_rects[a_scissor];
+}
+
+void cegraph::Scissors::WriteScissors(std::span<glm::ivec4> a_outRects) {
+	CR_ASSERT(a_outRects.size() == Constants::c_maxScissors, "Output span is wrong size");
+	memcpy(a_outRects.data(), m_rects.data(), sizeof(glm::ivec4) * Constants::c_maxScissors);
 }
