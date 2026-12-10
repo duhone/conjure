@@ -171,7 +171,11 @@ std::span<std::byte> ceassets::GetData(uint64_t a_hash) {
 
 flatbuffers::Parser ceassets::GetData(Handles::Asset a_handle, std::string_view a_schemaPath) {
 	flatbuffers::Parser parser;
-	ceplat::MemoryMappedFile schemaFile(a_schemaPath);
+	// The schema path is baked in at compile time and only exists on the build machine. Deployed builds
+	// ship the schemas in Assets/Schemas instead.
+	fs::path schemaPath{a_schemaPath};
+	if(!fs::exists(schemaPath)) { schemaPath = GetEngineRootPath() / "Schemas" / schemaPath.filename(); }
+	ceplat::MemoryMappedFile schemaFile(schemaPath);
 	std::string schemaData((const char*)schemaFile.data(), schemaFile.size());
 	parser.Parse(schemaData.c_str());
 

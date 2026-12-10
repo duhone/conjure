@@ -48,7 +48,7 @@ namespace {
 	ankerl::unordered_dense::map<uint64_t, VkShaderModule> m_shaderModules;
 
 	ceplat::MemoryMappedFile CompileShader(const fs::path a_srcPath, const fs::path& a_workingFile) {
-		std::string cliArgs = std::format("{} -o {}", a_srcPath.string(), a_workingFile.string());
+		std::string cliArgs = std::format("\"{}\" -o \"{}\"", a_srcPath.string(), a_workingFile.string());
 
 		ceplat::Process glslc("glslc.exe", cliArgs.c_str());
 		if(!glslc.WaitForClose(60s)) {
