@@ -319,8 +319,8 @@ void cegraph::Sprites::Update() {
 	// figure out our zorder. maybe switch to pdqsort in future. or don't sort maybe, do something else.
 	m_zOrderCount = 0;
 	for(uint16_t sprite : m_handlePool) { m_zOrderIndices[m_zOrderCount++] = sprite; }
-	std::sort(m_zOrderIndices.begin(), m_zOrderIndices.begin() + m_zOrderCount,
-	          [](uint16_t a, uint16_t b) { return m_zOrder[a] < m_zOrder[b]; });
+	std::stable_sort(m_zOrderIndices.begin(), m_zOrderIndices.begin() + m_zOrderCount,
+	                 [](uint16_t a, uint16_t b) { return m_zOrder[a] < m_zOrder[b]; });
 
 	// Must match the transform in sprite.vert, rotation is applied around the center in unit space, before
 	// scaling by frame size.
