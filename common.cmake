@@ -26,6 +26,33 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
     message(FATAL_ERROR "Do not build in-source.")
 endif()
 
+# Engine identity. Owned by the engine, bump here.
+set(CR_ENGINE_NAME "Conjure")
+set(CR_ENGINE_VERSION_MAJOR 0)
+set(CR_ENGINE_VERSION_MINOR 25)
+set(CR_ENGINE_VERSION_PATCH 0)
+
+# App identity. Apps override these by setting them before including this file.
+# These defaults only apply when the engine is built standalone.
+if(NOT DEFINED CR_APP_NAME)
+	set(CR_APP_NAME "Conjure")
+endif()
+if(NOT DEFINED CR_APP_VERSION_MAJOR)
+	set(CR_APP_VERSION_MAJOR 0)
+	set(CR_APP_VERSION_MINOR 0)
+	set(CR_APP_VERSION_PATCH 0)
+endif()
+
+# Version is packed into a single 32 bit int.
+# The max major version is 31. The max minor version is 255. Patch can be up to 512K.
+foreach(prefix ENGINE APP)
+	math(EXPR CR_${prefix}_VERSION_PACKED
+		"(${CR_${prefix}_VERSION_MAJOR}<<27) | (${CR_${prefix}_VERSION_MINOR}<<19) | ${CR_${prefix}_VERSION_PATCH}"
+		OUTPUT_FORMAT HEXADECIMAL)
+	set(CR_${prefix}_VERSION_STRING
+		"${CR_${prefix}_VERSION_MAJOR}.${CR_${prefix}_VERSION_MINOR}.${CR_${prefix}_VERSION_PATCH}")
+endforeach()
+
 set(conjure_root "${CMAKE_CURRENT_LIST_DIR}")
 set(conjure_assets_root "${CMAKE_CURRENT_LIST_DIR}/Assets")
 set(generated_root "${CMAKE_BINARY_DIR}/generated")
@@ -133,22 +160,20 @@ function(settingsCR target)
 	# because of fmt, it spams this warning
 	target_compile_options(${target} PRIVATE /wd4702)
 	
-	# Version can be packed into a single 32 bit int
-	# the max major version is 31. the max minor version is 255. patch can be up to 512K
-	target_compile_definitions(${target} PRIVATE CR_VERSION_ENGINE_MAJOR=0)
-	target_compile_definitions(${target} PRIVATE CR_VERSION_ENGINE_MINOR=1)
-	target_compile_definitions(${target} PRIVATE CR_VERSION_ENGINE_PATCH=0)
-	math(EXPR engineVersion "(0<<27)|(1<<19) | 0" OUTPUT_FORMAT HEXADECIMAL)
-	target_compile_definitions(${target} PRIVATE CR_VERSION_ENGINE=${engineVersion})
-	target_compile_definitions(${target} PRIVATE CR_VERSION_ENGINE_STRING="0.1.0")
-	target_compile_definitions(${target} PRIVATE CR_ENGINE_NAME="Conjure")
-	target_compile_definitions(${target} PRIVATE CR_VERSION_APP_MAJOR=0)
-	target_compile_definitions(${target} PRIVATE CR_VERSION_APP_MINOR=1)
-	target_compile_definitions(${target} PRIVATE CR_VERSION_APP_PATCH=0)
-	math(EXPR appVersion "(0<<27)|(1<<19) | 0" OUTPUT_FORMAT HEXADECIMAL)
-	target_compile_definitions(${target} PRIVATE CR_VERSION_APP=${appVersion})
-	target_compile_definitions(${target} PRIVATE CR_VERSION_APP_STRING="0.1.0")
-	target_compile_definitions(${target} PRIVATE CR_APP_NAME="Conjure")
+	target_compile_definitions(${target} PRIVATE
+		CR_ENGINE_NAME="${CR_ENGINE_NAME}"
+		CR_VERSION_ENGINE_MAJOR=${CR_ENGINE_VERSION_MAJOR}
+		CR_VERSION_ENGINE_MINOR=${CR_ENGINE_VERSION_MINOR}
+		CR_VERSION_ENGINE_PATCH=${CR_ENGINE_VERSION_PATCH}
+		CR_VERSION_ENGINE=${CR_ENGINE_VERSION_PACKED}
+		CR_VERSION_ENGINE_STRING="${CR_ENGINE_VERSION_STRING}"
+		CR_APP_NAME="${CR_APP_NAME}"
+		CR_VERSION_APP_MAJOR=${CR_APP_VERSION_MAJOR}
+		CR_VERSION_APP_MINOR=${CR_APP_VERSION_MINOR}
+		CR_VERSION_APP_PATCH=${CR_APP_VERSION_PATCH}
+		CR_VERSION_APP=${CR_APP_VERSION_PACKED}
+		CR_VERSION_APP_STRING="${CR_APP_VERSION_STRING}"
+	)
 	
 	# disable unit tests in profile and final builds
 	# target_compile_definitions(${target} PRIVATE $<$<AND:$<CXX_COMPILER_ID:MSVC>,$<OR:$<CONFIG:Profile>,$<CONFIG:Final>>>:DOCTEST_CONFIG_DISABLE>)
