@@ -26,11 +26,8 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
     message(FATAL_ERROR "Do not build in-source.")
 endif()
 
-# Engine identity. Owned by the engine, bump here.
-set(CR_ENGINE_NAME "Conjure")
-set(CR_ENGINE_VERSION_MAJOR 0)
-set(CR_ENGINE_VERSION_MINOR 25)
-set(CR_ENGINE_VERSION_PATCH 0)
+# Engine identity (name and version).
+include(${CMAKE_CURRENT_LIST_DIR}/version.cmake)
 
 # App identity. Apps override these by setting them before including this file.
 # These defaults only apply when the engine is built standalone.
