@@ -33,8 +33,8 @@ namespace cegraph  = CR::Engine::Graphics;
 
 void CR::Engine::Initialize(GLFWwindow* a_window, glm::uvec2 a_designSize,
                             const std::filesystem::path& a_gameAssetsFolder) {
-	cecore::Internal::Initialize();
-	ceplat::Internal::Initialize();
+	cecore::Initialize();
+	ceplat::Initialize();
 	ceassets::Initialize(a_gameAssetsFolder);
 	ceinput::Initialize(a_window);
 	ceaudio::Initialize();
@@ -42,7 +42,7 @@ void CR::Engine::Initialize(GLFWwindow* a_window, glm::uvec2 a_designSize,
 }
 
 void CR::Engine::Update() {
-	ceplat::Internal::Update();
+	ceplat::Update();
 	ceinput::Update();
 	ceaudio::Update();
 	cegraph::Update();
@@ -57,6 +57,6 @@ void CR::Engine::Shutdown() {
 	ceaudio::Shutdown();
 	ceinput::Shutdown();
 	ceassets::Shutdown();
-	ceplat::Internal::Shutdown();
-	cecore::Internal::Shutdown();
+	ceplat::Shutdown();
+	cecore::Shutdown();
 }

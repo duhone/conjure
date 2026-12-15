@@ -22,19 +22,19 @@ export import CR.Engine.Core.Rect;
 export import CR.Engine.Core.Span;
 export import CR.Engine.Core.TypeTraits;
 
-export namespace CR::Engine::Core { namespace Internal {
+export namespace CR::Engine::Core {
 	void Initialize();
 	void Shutdown();
-}}    // namespace CR::Engine::Core::Internal
+}    // namespace CR::Engine::Core
 
 module :private;
 
 namespace cecore = CR::Engine::Core;
 
-void cecore::Internal::Initialize() {
+void cecore::Initialize() {
 	cecore::LoadingThread::Internal::Initialize();
 }
 
-void cecore::Internal::Shutdown() {
+void cecore::Shutdown() {
 	cecore::LoadingThread::Internal::Shutdown();
 }

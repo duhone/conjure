@@ -7,25 +7,24 @@ export import CR.Engine.Platform.PathUtils;
 export import CR.Engine.Platform.Process;
 export import CR.Engine.Platform.SharedLibrary;
 
-export namespace CR::Engine::Platform { namespace Internal {
-
+export namespace CR::Engine::Platform {
 	void Initialize();
 	void Update();
 	void Shutdown();
-}}    // namespace CR::Engine::Platform::Internal
+}    // namespace CR::Engine::Platform
 
 module :private;
 
 namespace ceplat = CR::Engine::Platform;
 
-void ceplat::Internal::Initialize() {
+void ceplat::Initialize() {
 	FileRequest::Internal::initialize();
 }
 
-void ceplat::Internal::Update() {
+void ceplat::Update() {
 	FileRequest::Internal::update();
 }
 
-void ceplat::Internal::Shutdown() {
+void ceplat::Shutdown() {
 	FileRequest::Internal::shutdown();
 }
