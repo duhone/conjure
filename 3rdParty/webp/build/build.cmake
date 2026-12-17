@@ -142,6 +142,10 @@ settings3rdParty(webp_encode)
 
 target_link_libraries(webp_encode PUBLIC webp)
 
+# Upstream default; without it near_lossless_enc.c is a stub and
+# WebPConfig.near_lossless silently does nothing.
+target_compile_definitions(webp_encode PRIVATE WEBP_NEAR_LOSSLESS=1)
+
 target_include_directories(webp_encode SYSTEM PRIVATE "${root}/libwebp")
 
 endblock()
