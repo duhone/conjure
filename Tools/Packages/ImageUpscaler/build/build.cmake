@@ -30,6 +30,8 @@ settingsCR(ImageUpscaler)
 
 target_link_libraries(ImageUpscaler
 	cli11
+	engine
+	simdjson
 	stb
 	stb_image_resize
 	webp_encode
