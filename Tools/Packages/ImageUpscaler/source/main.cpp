@@ -12,12 +12,12 @@
 // folder under the same relative paths. Animated WebP keeps its frame
 // durations and loop count.
 //
-//   ImageUpscaler <config.json> <output folder> --engines <folder> [--gpu 0]
+//   ImageUpscaler <config.json> <output folder> [--engines <folder>] [--gpu 0]
 //
 // --engines is the folder holding realesrgan-ncnn-vulkan.exe with its
 // models folder and/or realcugan-ncnn-vulkan.exe with its models-se,
 // models-pro and models-nose folders. Only the engines the config uses
-// have to be there.
+// have to be there. Defaults to the folder ImageUpscaler.exe is in.
 //
 // Config: one entry per image, paths relative to the config's folder.
 // "defaults" is optional, and every image entry can override any of its
@@ -120,9 +120,9 @@ import std;
 import std.compat;
 
 using namespace std::chrono_literals;
-namespace fs  = std::filesystem;
-namespace cec = CR::Engine::Core;
-namespace cep = CR::Engine::Platform;
+namespace fs     = std::filesystem;
+namespace cecore = CR::Engine::Core;
+namespace ceplat = CR::Engine::Platform;
 
 // Alpha below this rounds to 0 in the 8-bit output, so color there is meaningless.
 constexpr float c_transparentAlpha = 0.5f;
@@ -236,7 +236,7 @@ static std::string LowerExt(const fs::path& a_path) {
 static bool WriteFile(const fs::path& a_path, std::span<const uint8_t> a_data) {
 	std::error_code ec;
 	if(a_path.has_parent_path()) { fs::create_directories(a_path.parent_path(), ec); }
-	cec::FileHandle file(a_path, true);
+	cecore::FileHandle file(a_path, true);
 	if(!file.asFile() || std::fwrite(a_data.data(), 1, a_data.size(), file.asFile()) != a_data.size()) {
 		CR_WARN("Failed to write {}", a_path.string());
 		return false;
@@ -247,7 +247,7 @@ static bool WriteFile(const fs::path& a_path, std::span<const uint8_t> a_data) {
 // ---------------------------------------------------------------- WebP I/O
 
 static bool LoadWebP(const fs::path& a_path, Animation& a_out) {
-	cep::MemoryMappedFile file(a_path);
+	ceplat::MemoryMappedFile file(a_path);
 	if(file.empty()) {
 		CR_WARN("Failed to read {}", a_path.string());
 		return false;
@@ -379,7 +379,7 @@ static bool LoadPNG(const fs::path& a_path, int32_t a_channels, Image& a_out) {
 		CR_WARN("{} does not exist", a_path.string());
 		return false;
 	}
-	cep::MemoryMappedFile file(a_path);
+	ceplat::MemoryMappedFile file(a_path);
 	if(file.empty()) {
 		CR_WARN("Failed to read {}", a_path.string());
 		return false;
@@ -619,7 +619,7 @@ static bool RunEngine(const fs::path& a_enginesFolder, const std::string& a_gpu,
 	std::string exe  = Quote(exePath.string());
 	std::println("  $ {} {}", exe, args);
 
-	cep::Process process(exe.c_str(), args.c_str());
+	ceplat::Process process(exe.c_str(), args.c_str());
 	if(!process.WaitForClose(c_engineTimeout)) {
 		CR_WARN("{} did not finish", exePath.string());
 		return false;
@@ -1019,7 +1019,12 @@ static int32_t SelfTest() {
 // ---------------------------------------------------------------- main
 
 int main(int argc, char** argv) {
-	cec::LogSystem logSystem;
+	cecore::Initialize();
+	ceplat::Initialize();
+	defer({
+		ceplat::Shutdown();
+		cecore::Shutdown();
+	});
 
 	CLI::App app{"ImageUpscaler: AI-upscale the WebP/PNG sprites listed in a JSON config"};
 	std::string configName;
@@ -1032,7 +1037,8 @@ int main(int argc, char** argv) {
 	    ->check(CLI::ExistingFile);
 	app.add_option("output", outputFolderName, "Output folder, gets the same relative paths");
 	app.add_option("--engines", enginesFolderName,
-	               "Folder with realesrgan-ncnn-vulkan and/or realcugan-ncnn-vulkan and their models")
+	               "Folder with realesrgan-ncnn-vulkan and/or realcugan-ncnn-vulkan and their models, "
+	               "defaults to this exe's folder")
 	    ->check(CLI::ExistingDirectory);
 	app.add_option("--gpu", gpu, "GPU id(s) for the engine, e.g. 0 or 0,1 or -1 for CPU")
 	    ->check(
@@ -1051,13 +1057,13 @@ int main(int argc, char** argv) {
 
 	if(configName.empty()) { return app.exit(CLI::RequiredError("config")); }
 	if(outputFolderName.empty()) { return app.exit(CLI::RequiredError("output")); }
-	if(enginesFolderName.empty()) { return app.exit(CLI::RequiredError("--engines")); }
 
 	std::error_code ec;
-	fs::path configPath    = fs::absolute(configName, ec);
-	fs::path inputRoot     = configPath.parent_path();
-	fs::path outputRoot    = outputFolderName;
-	fs::path enginesFolder = enginesFolderName;
+	fs::path configPath = fs::absolute(configName, ec);
+	fs::path inputRoot  = configPath.parent_path();
+	fs::path outputRoot = outputFolderName;
+	fs::path enginesFolder =
+	    enginesFolderName.empty() ? ceplat::GetCurrentProcessPath() : fs::path(enginesFolderName);
 
 	std::vector<ImageSettings> images;
 	if(!LoadConfig(configPath, images)) { return 1; }

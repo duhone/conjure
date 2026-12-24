@@ -1,4 +1,4 @@
-﻿#include "core/Log.h"
+﻿#include "core/Core.h"
 
 #include <cli11/cli11.hpp>
 #include <opus.h>
@@ -9,9 +9,9 @@ import std;
 import std.compat;
 
 using namespace std::chrono_literals;
-namespace fs  = std::filesystem;
-namespace cec = CR::Engine::Core;
-namespace cep = CR::Engine::Platform;
+namespace fs     = std::filesystem;
+namespace cecore = CR::Engine::Core;
+namespace ceplat = CR::Engine::Platform;
 
 static const uint32_t c_SampleRate     = 48000;
 static const uint32_t c_OpusBitRate    = 128000;
@@ -67,9 +67,9 @@ struct CRAUDHeader {
 WavFile ReadWaveFile(const fs::path& a_inputPath) {
 	WavFile result;
 
-	cep::MemoryMappedFile inputData(a_inputPath);
+	ceplat::MemoryMappedFile inputData(a_inputPath);
 
-	cec::BinaryReader reader;
+	cecore::BinaryReader reader;
 	reader.Data = inputData.data();
 	reader.Size = (uint32_t)inputData.size();
 
@@ -130,6 +130,13 @@ WavFile ReadWaveFile(const fs::path& a_inputPath) {
 }
 
 int main(int argc, char** argv) {
+	cecore::Initialize();
+	ceplat::Initialize();
+	defer({
+		ceplat::Shutdown();
+		cecore::Shutdown();
+	});
+
 	CLI::App app{"AudioProcessor"};
 	std::string inputFileName  = "";
 	std::string outputFileName = "";
@@ -143,7 +150,7 @@ int main(int argc, char** argv) {
 	fs::path inputPath{inputFileName};
 	fs::path outputPath{outputFileName};
 
-	fs::current_path(cep::GetCurrentProcessPath());
+	fs::current_path(ceplat::GetCurrentProcessPath());
 
 	if(!fs::exists(inputPath)) {
 		CLI::Error error{"input file", "Input file doesn't exist", CLI::ExitCodes::FileError};
@@ -203,7 +210,7 @@ int main(int argc, char** argv) {
 	paddingBytes          = paddingBytes == 0 ? 0 : totalFrameSize - paddingBytes;
 	pcmData.Data.resize(pcmData.Data.size() + encoderDelay + paddingBytes);
 
-	cec::FileHandle outFile(outputPath, true);
+	cecore::FileHandle outFile(outputPath, true);
 	{
 		CRAUDHeader header;
 		header.EncoderDelaySamples = (uint16_t)encoderDelay;

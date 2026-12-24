@@ -784,9 +784,7 @@ void cegraph::Shutdown() {
 	vkDestroyInstance(m_instance, nullptr);
 }
 
-void cegraph::Update() {}
-
-bool cegraph::Render() {
+bool cegraph::Update() {
 	const Context& context = GetContext();
 
 	if(m_primarySwapChain == nullptr) { return false; }

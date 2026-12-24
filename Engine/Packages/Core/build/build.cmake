@@ -74,6 +74,7 @@ set(CR_INTERFACE_MODULES
 set(CR_IMPLEMENTATION
 	${root}/tests/BinaryStream.cpp
 	${root}/tests/BitSet.cpp
+	${root}/tests/Buffer.cpp
 	${root}/tests/Function.cpp
 	${root}/tests/Guid.cpp
 	${root}/tests/Handle.cpp

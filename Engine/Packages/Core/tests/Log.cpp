@@ -11,7 +11,7 @@ using namespace std;
 using namespace std::chrono_literals;
 
 TEST_CASE("Log") {
-	LogSystem logSystem;
+	Log::Initialize();
 
 	CR_LOG("Testing log");
 
@@ -36,4 +36,5 @@ TEST_CASE("Log") {
 	*/
 	// catch logging interferes with spdlog, so give a little bit of time for spdlog to finish
 	this_thread::sleep_for(250ms);
+	Log::Shutdown();
 }

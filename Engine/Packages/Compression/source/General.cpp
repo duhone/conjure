@@ -43,6 +43,7 @@ CR::Engine::Core::Buffer cecomp::General::Compress(const std::span<const std::by
 	                                                 (char*)a_src.data(), a_src.size(), a_level);
 
 	result.resize(header->CompressedSize + sizeof(CompressionHeader));
+	result.shrinkToFit();
 
 	return result;
 }
@@ -66,6 +67,7 @@ CR::Engine::Core::Buffer cecomp::General::Decompress(const std::span<const std::
 	                 "did not decompress the expected amount of data");
 
 	result.resize(header->DecompressedSize);
+	result.shrinkToFit();
 
 	return result;
 }

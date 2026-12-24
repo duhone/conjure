@@ -86,7 +86,7 @@ cegraph::Handles::CommandPool cegraph::CommandPools::Create(uint32_t a_queueFami
 void cegraph::CommandPools::Delete(Handles::CommandPool a_pool) {
 	CR_ASSERT(m_handlePool.isValid(a_pool), "Tried to delete an invalid pool");
 	auto poolData = m_pools[a_pool];
-	CR_ASSERT(poolData.inUseBuffers.empty(), "vulkan command buffers are still in use")
+	CR_ASSERT(poolData.inUseBuffers.empty(), "vulkan command buffers are still in use");
 	// will free all command buffers as well
 	vkDestroyCommandPool(GetContext().Device, poolData.commandPool, nullptr);
 

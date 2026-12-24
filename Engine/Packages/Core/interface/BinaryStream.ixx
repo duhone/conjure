@@ -11,7 +11,7 @@ import std;
 import std.compat;
 
 export namespace CR::Engine::Core {
-	// Returns offset in vector where argument was written
+	// Returns offset in vector where argument was written, note that it is written packed, not aligned.
 	template<std::semiregular T>
 	size_t Write(std::vector<std::byte>& a_stream, const T& a_arg) {
 		if constexpr(std::is_trivially_copyable_v<T>) {

@@ -15,8 +15,7 @@ import std.compat;
 export namespace CR::Engine::Graphics {
 	// will be called from engine.
 	void Initialize(GLFWwindow* a_window, glm::uvec2 a_designSize);
-	void Update();
-	bool Render();
+	bool Update();
 	void Shutdown();
 
 	bool ReInitialize();

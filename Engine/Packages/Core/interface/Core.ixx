@@ -32,9 +32,11 @@ module :private;
 namespace cecore = CR::Engine::Core;
 
 void cecore::Initialize() {
+	Log::Initialize();
 	cecore::LoadingThread::Internal::Initialize();
 }
 
 void cecore::Shutdown() {
 	cecore::LoadingThread::Internal::Shutdown();
+	Log::Shutdown();
 }

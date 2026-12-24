@@ -133,7 +133,7 @@ void ceassets::Initialize(const std::filesystem::path& a_gameAssetsFolder) {
 			uint32_t fileSize = (uint32_t)fs::file_size(m_fullPaths[i]);
 			uint32_t oldSize  = m_looseData.size();
 			uint32_t newSize  = m_looseData.size() + fileSize;
-			m_looseData.resize(newSize);
+			m_looseData.grow(newSize);
 
 			cecore::FileHandle fileHandle(m_fullPaths[i], false);
 			fread(m_looseData.data() + oldSize, 1, fileSize, fileHandle.asFile());
@@ -225,8 +225,7 @@ const std::filesystem::path& ceassets::GetEngineRootPath() {
 	static std::filesystem::path engineRootPath = [] {
 		// Deployed builds have a merged Assets folder next to the exe.
 		auto deployedPath = ceplat::GetCurrentProcessPath() / "Assets";
-		return fs::is_directory(deployedPath) ? fs::canonical(deployedPath)
-											  : fs::path(ASSETS_FOLDER);
+		return fs::is_directory(deployedPath) ? fs::canonical(deployedPath) : fs::path(ASSETS_FOLDER);
 	}();
 	return engineRootPath;
 }
