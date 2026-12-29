@@ -1,4 +1,5 @@
 ﻿import CR.Engine.Core.BinaryStream;
+import CR.Engine.Core.Buffer;
 
 #include <doctest/doctest.h>
 
@@ -12,7 +13,7 @@ TEST_CASE("BinaryStream") {
 		uint32_t a;
 		float b;
 	};
-	vector<byte> stream;
+	Buffer stream;
 
 	Write(stream, 4);
 	Write(stream, 3.14f);

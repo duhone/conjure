@@ -1,4 +1,10 @@
-﻿export module CR.Engine.Core.FileHandle;
+﻿module;
+
+#include <core/Log.h>
+
+export module CR.Engine.Core.FileHandle;
+
+import CR.Engine.Core.Log;
 
 import std;
 
@@ -14,7 +20,10 @@ export namespace CR::Engine::Core {
 		FileHandle(FileHandle&& a_other) noexcept;
 		FileHandle& operator=(FileHandle&& a_other) noexcept;
 
-		std::FILE* asFile() const noexcept { return m_file; }
+		[[nodiscard]] std::FILE* asFile() const noexcept {
+			CR_ASSERT(m_file, "FileHandle is not open");
+			return m_file;
+		}
 
 	  private:
 		std::FILE* m_file{nullptr};
@@ -25,6 +34,7 @@ namespace crec = CR::Engine::Core;
 
 inline crec::FileHandle::FileHandle(const std::filesystem::path& a_path, bool a_forWriting) {
 	m_file = std::fopen(a_path.string().c_str(), a_forWriting ? "wb" : "rb");
+	CR_ASSERT_ALWAYS(m_file, "Failed to open file: {}", a_path.string());
 }
 
 inline crec::FileHandle::~FileHandle() {
@@ -36,6 +46,8 @@ inline crec::FileHandle::FileHandle(FileHandle&& a_other) noexcept {
 }
 
 inline crec::FileHandle& crec::FileHandle::operator=(FileHandle&& a_other) noexcept {
+	if(this == &a_other) { return *this; }
+
 	if(m_file) { std::fclose(m_file); }
 	m_file         = a_other.m_file;
 	a_other.m_file = nullptr;

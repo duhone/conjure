@@ -4,7 +4,7 @@
 
 export module CR.Engine.Core.Guid;
 
-import CR.Engine.Core.Algorithm;
+import CR.Engine.Core.Hash;
 import CR.Engine.Core.Log;
 
 import std;
@@ -25,22 +25,19 @@ export namespace CR::Engine::Core {
 		Guid(Guid&& a_other) noexcept = default;
 
 		template<typename T>
-		Guid(const T& a_data) {
+		explicit Guid(const T& a_data) {
 			Set(a_data);
 		}
 		Guid& operator=(const Guid& a_other)     = default;
 		Guid& operator=(Guid&& a_other) noexcept = default;
 
-		Guid() : Guid(0, 0, 0, 0) {}
+		Guid() : m_data{0, 0, 0, 0} {}
 
 		auto operator<=>(const Guid& a_other) const = default;
 
-		static const Guid& Null() {
-			static Guid null = Guid();
-			return null;
-		}
+		static constexpr Guid Null() noexcept { return Guid{}; }
 
-		[[nodiscard]] bool IsNull() const { return *this == Null(); }
+		[[nodiscard]] constexpr bool IsNull() const noexcept { return *this == Null(); }
 
 		//! works with strings, wstrings, char arrays, wchar_t arrays
 		template<typename T>
@@ -49,17 +46,20 @@ export namespace CR::Engine::Core {
 			int count     = 0;
 			auto iterator = std::begin(a_data);
 			while(iterator != std::end(a_data)) {
-				int index = (count & 0x0ff8) >> 3;
-				if((*iterator) >= 48 && (*iterator) <= 57) {
-					m_data[index] = (m_data[index] << 4) + ((*iterator) - 48);
-					count++;
+				int digit = -1;
+				if((*iterator) >= '0' && (*iterator) <= '9') {
+					digit = (*iterator) - '0';
+				} else if((*iterator) >= 'A' && (*iterator) <= 'F') {
+					digit = (*iterator) - 'A' + 10;
+				} else if((*iterator) >= 'a' && (*iterator) <= 'f') {
+					digit = (*iterator) - 'a' + 10;
 				}
-				if((*iterator) >= 65 && (*iterator) <= 71) {
-					m_data[index] = (m_data[index] << 4) + ((*iterator) - 55);
-					count++;
-				}
-				if((*iterator) >= 97 && (*iterator) <= 102) {
-					m_data[index] = (m_data[index] << 4) + ((*iterator) - 87);
+				if(digit >= 0) {
+					CR_ASSERT(count < 32,
+							  "guids must have 32 chars that are 0-9, a-f, or A-F, other chars are allowed "
+							  "but ignored");
+					int index     = count >> 3;
+					m_data[index] = (m_data[index] << 4) + digit;
 					count++;
 				}
 				iterator++;
@@ -103,7 +103,7 @@ export namespace CR::Engine::Core {
 		std::basic_string<CharT, Traits> Convert(const CharT* a_translation, CharT a_firstChar,
 		                                         CharT a_seperatorChar, CharT a_lastChar) const {
 			std::basic_string<CharT, Traits> result;
-			auto conversion = [&](unsigned short a_data) {
+			auto conversion = [&](uint16_t a_data) {
 				result += a_translation[(a_data >> 12) & 0xf];
 				result += a_translation[(a_data >> 8) & 0xf];
 				result += a_translation[(a_data >> 4) & 0xf];
@@ -143,9 +143,11 @@ export {
 
 	template<>
 	struct std::hash<CR::Engine::Core::Guid> {
-		std::size_t operator()(const CR::Engine::Core::Guid& a_guid) const {
-			return std::hash<unsigned int>()(a_guid.Data1()) ^ std::hash<unsigned int>()(a_guid.Data2()) ^
-			       std::hash<unsigned int>()(a_guid.Data3()) ^ std::hash<unsigned int>()(a_guid.Data4());
+		std::size_t operator()(const CR::Engine::Core::Guid& a_guid) const noexcept {
+			// Hash64 only accepts byte-sized elements
+			std::array<uint32_t, 4> data{a_guid.Data1(), a_guid.Data2(), a_guid.Data3(), a_guid.Data4()};
+			return static_cast<std::size_t>(
+			    CR::Engine::Core::Hash64(std::bit_cast<std::array<uint8_t, 16>>(data)));
 		}
 	};
 }

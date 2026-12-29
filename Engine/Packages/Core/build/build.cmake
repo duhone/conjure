@@ -15,7 +15,6 @@ set(CR_INTERFACE_MODULES
     ${root}/interface/BitSet.ixx
     ${root}/interface/Buffer.ixx
     ${root}/interface/Core.ixx
-    ${root}/interface/EightCC.ixx
     ${root}/interface/Embedded.ixx
     ${root}/interface/FileHandle.ixx
     ${root}/interface/Function.ixx
@@ -75,9 +74,11 @@ set(CR_IMPLEMENTATION
 	${root}/tests/BinaryStream.cpp
 	${root}/tests/BitSet.cpp
 	${root}/tests/Buffer.cpp
+	${root}/tests/Embedded.cpp
 	${root}/tests/Function.cpp
 	${root}/tests/Guid.cpp
 	${root}/tests/Handle.cpp
+	${root}/tests/Hash.cpp
 	${root}/tests/Locked.cpp
     ${root}/tests/Log.cpp
 	${root}/tests/main.cpp

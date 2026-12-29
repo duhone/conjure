@@ -56,6 +56,8 @@ export namespace CR::Engine::Core {
 			return *this;
 		}
 
+		operator std::span<const std::byte>() const noexcept { return {m_data, m_size}; }
+
 		const std::byte* data() const noexcept { return m_data; }
 		std::byte* data() noexcept { return m_data; }
 		uint32_t size() const noexcept { return m_size; }
@@ -119,7 +121,7 @@ export namespace CR::Engine::Core {
 		void reserve(std::integral auto a_newCapacity) {
 			CR_ASSERT(std::cmp_greater_equal(a_newCapacity, 0), "Buffer can't be negative size");
 			CR_ASSERT(std::cmp_less_equal(a_newCapacity, std::numeric_limits<uint32_t>::max()),
-					  "Buffer can't be larger than 4gb");
+			          "Buffer can't be larger than 4gb");
 			reserve((uint32_t)a_newCapacity);
 		}
 

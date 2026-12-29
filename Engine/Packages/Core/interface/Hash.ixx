@@ -1,4 +1,10 @@
+module;
+
+#include <core/Log.h>
+
 export module CR.Engine.Core.Hash;
+
+import CR.Engine.Core.Log;
 
 import std;
 import std.compat;
@@ -9,7 +15,7 @@ import std.compat;
 // runtime and compile time to produce exactly the same result. Good enough for now.
 
 export namespace CR::Engine::Core {
-	inline constexpr uint32_t Hash32(std::ranges::range auto a_data) {
+	constexpr uint32_t Hash32(std::ranges::input_range auto&& a_data) {
 		constexpr uint32_t c_offsetBias = 0x811c9dc5;
 		constexpr uint32_t c_prime      = 0x01000193;
 
@@ -17,22 +23,34 @@ export namespace CR::Engine::Core {
 
 		for(const auto& ch : a_data) {
 			static_assert(sizeof(ch) == 1, "Hash only works with bytes currently");
-			hash ^= ch;
+			hash ^= static_cast<uint8_t>(ch);
 			hash *= c_prime;
 		}
 
 		return hash;
 	}
 
-	inline consteval uint32_t C_Hash32(std::ranges::range auto a_data) {
+	constexpr uint32_t Hash32(const char* a_data) {
+		CR_ASSERT(a_data, "Hash32 can't be called with a null pointer");
+		constexpr uint32_t c_offsetBias = 0x811c9dc5;
+		constexpr uint32_t c_prime      = 0x01000193;
+
+		uint32_t hash = c_offsetBias;
+
+		int i = 0;
+		while(a_data[i] != 0) {
+			hash ^= static_cast<uint8_t>(a_data[i++]);
+			hash *= c_prime;
+		}
+
+		return hash;
+	}
+
+	consteval uint32_t C_Hash32(std::ranges::input_range auto&& a_data) {
 		return Hash32(a_data);
 	}
 
-	inline consteval uint32_t C_Hash32(std::string_view a_data) {
-		return Hash32(a_data);
-	}
-
-	inline constexpr uint64_t Hash64(std::ranges::range auto a_data) {
+	constexpr uint64_t Hash64(std::ranges::input_range auto&& a_data) {
 		constexpr uint64_t c_offsetBias = 0xcbf29ce484222325ull;
 		constexpr uint64_t c_prime      = 0x00000100000001B3ull;
 
@@ -40,14 +58,15 @@ export namespace CR::Engine::Core {
 
 		for(const auto& ch : a_data) {
 			static_assert(sizeof(ch) == 1, "Hash only works with bytes currently");
-			hash ^= ch;
+			hash ^= static_cast<uint8_t>(ch);
 			hash *= c_prime;
 		}
 
 		return hash;
 	}
 
-	inline constexpr uint64_t Hash64(const char* a_data) {
+	constexpr uint64_t Hash64(const char* a_data) {
+		CR_ASSERT(a_data, "Hash64 can't be called with a null pointer");
 		constexpr uint64_t c_offsetBias = 0xcbf29ce484222325ull;
 		constexpr uint64_t c_prime      = 0x00000100000001B3ull;
 
@@ -56,18 +75,14 @@ export namespace CR::Engine::Core {
 		static_assert(sizeof(a_data[0]) == 1, "Hash only works with bytes currently");
 		int i = 0;
 		while(a_data[i] != 0) {
-			hash ^= a_data[i++];
+			hash ^= static_cast<uint8_t>(a_data[i++]);
 			hash *= c_prime;
 		}
 
 		return hash;
 	}
 
-	inline consteval uint64_t C_Hash64(std::ranges::range auto a_data) {
-		return Hash64(a_data);
-	}
-
-	inline consteval uint64_t C_Hash64(std::string_view a_data) {
+	consteval uint64_t C_Hash64(std::ranges::input_range auto&& a_data) {
 		return Hash64(a_data);
 	}
 
